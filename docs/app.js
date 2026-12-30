@@ -1,7 +1,6 @@
-import { DB } from "./db.js";
+import { DB, hoyIso } from "./db.js";
 
 const $ = (id) => document.getElementById(id);
-const hoyIso = () => new Date().toISOString().slice(0, 10);
 
 const form = $("form-factura");
 const tbody = $("tbody-facturas");

@@ -2,6 +2,14 @@ const DB_NAME = "gestor_facturas_db";
 const DB_VERSION = 1;
 const STORE_NAME = "facturas";
 
+// Fecha local YYYY-MM-DD (toISOString() devuelve la fecha en UTC)
+export function hoyIso() {
+  const d = new Date();
+  const mes = String(d.getMonth() + 1).padStart(2, "0");
+  const dia = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mes}-${dia}`;
+}
+
 function openDb() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
@@ -56,7 +64,7 @@ export const DB = {
     return registro;
   },
 
-  async marcarPagada(id, fechaPago = new Date().toISOString().slice(0, 10)) {
+  async marcarPagada(id, fechaPago = hoyIso()) {
     const facturas = await this.obtenerFacturas();
     const actual = facturas.find((f) => f.id === id);
     if (!actual) return null;
