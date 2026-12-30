@@ -1,4 +1,4 @@
-const CACHE_NAME = "gestor-facturas-v2";
+const CACHE_NAME = "gestor-facturas-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -12,7 +12,7 @@ const ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS.map((a) => new Request(a, { cache: "reload" }))))
   );
   self.skipWaiting();
 });
@@ -31,7 +31,19 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
-  );
+  event.respondWith(redPrimero(event));
 });
+
+// Network-first: intenta la red y usa la caché solo si falla (offline)
+async function redPrimero(event) {
+  const cache = await caches.open(CACHE_NAME);
+  try {
+    const res = await fetch(event.request, { cache: "no-cache" });
+    if (res.ok) event.waitUntil(cache.put(event.request, res.clone()));
+    return res;
+  } catch (err) {
+    const guardada = await cache.match(event.request, { ignoreSearch: true });
+    if (guardada) return guardada;
+    throw err;
+  }
+}
