@@ -10,6 +10,12 @@ export function hoyIso() {
   return `${d.getFullYear()}-${mes}-${dia}`;
 }
 
+function esFecha(v) {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
+}
+
 function openDb() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
@@ -84,29 +90,45 @@ export const DB = {
     return JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), facturas }, null, 2);
   },
 
-  async importarJson(textoJson, { reemplazar = false } = {}) {
-    const parsed = JSON.parse(textoJson);
-    const lista = Array.isArray(parsed) ? parsed : parsed.facturas;
-    if (!Array.isArray(lista)) throw new Error("Formato JSON inválido.");
+  // Valida todo el archivo antes de escribir: si algo está mal, no se importa nada
+  leerJson(textoJson) {
+    let parsed;
+    try {
+      parsed = JSON.parse(textoJson);
+    } catch {
+      throw new Error("El archivo no es un JSON válido.");
+    }
+    const lista = Array.isArray(parsed) ? parsed : parsed?.facturas;
+    if (!Array.isArray(lista)) throw new Error("El archivo no contiene una lista de facturas.");
 
-    const db = await openDb();
-    const tx = db.transaction(STORE_NAME, "readwrite");
-    const store = tx.objectStore(STORE_NAME);
-    if (reemplazar) store.clear();
-    for (const item of lista) {
-      if (!item || !item.servicio || !item.fecha_vencimiento) continue;
-      store.put({
-        id: item.id || crypto.randomUUID(),
+    return lista.map((item, i) => {
+      const error = (campo) => new Error(`Registro ${i + 1}: falta o es inválido "${campo}".`);
+      if (!String(item?.servicio ?? "").trim()) throw error("servicio");
+      if (!esFecha(item.fecha_vencimiento)) throw error("fecha_vencimiento");
+      if (item.fecha_pago && !esFecha(item.fecha_pago)) throw error("fecha_pago");
+      const periodo = item.periodo || item.fecha_vencimiento.slice(0, 7);
+      if (!esFecha(`${periodo}-01`)) throw error("periodo");
+      const monto = Number(item.monto);
+      if (!Number.isFinite(monto) || monto < 0) throw error("monto");
+      return {
+        id: String(item.id || crypto.randomUUID()),
         servicio: String(item.servicio).trim(),
         categoria: item.categoria || "Servicios",
-        periodo: item.periodo || item.fecha_vencimiento.slice(0, 7),
-        monto: Number(item.monto) || 0,
+        periodo,
+        monto,
         fecha_vencimiento: item.fecha_vencimiento,
         fecha_pago: item.fecha_pago || null,
         metodo_pago: item.metodo_pago || "",
         notas: item.notas || ""
-      });
-    }
+      };
+    });
+  },
+
+  async importar(lista) {
+    const db = await openDb();
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    const store = tx.objectStore(STORE_NAME);
+    for (const registro of lista) store.put(registro);
     await txDone(tx);
   }
 };

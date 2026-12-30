@@ -39,26 +39,28 @@ function render() {
   const periodoSel = $("filtro-periodo").value;
   const estadoSel = $("filtro-estado").value;
 
-  const delPeriodo = periodoSel
-    ? cacheFacturas.filter((f) => f.periodo === periodoSel)
-    : cacheFacturas;
+  const esDelPeriodo = (f) => !periodoSel || f.periodo === periodoSel;
+  // Las vencidas sin pagar se muestran siempre, sin importar el período elegido
+  const visibles = cacheFacturas.filter(
+    (f) => esDelPeriodo(f) || estadoFactura(f).key === "vencido"
+  );
 
   let pendiente = 0;
   let pagado = 0;
   let vencidas = 0;
 
-  for (const f of delPeriodo) {
-    const est = estadoFactura(f);
+  for (const f of visibles) {
+    if (estadoFactura(f).key === "vencido") vencidas += 1;
+    if (!esDelPeriodo(f)) continue;
     if (f.fecha_pago) pagado += Number(f.monto) || 0;
     else pendiente += Number(f.monto) || 0;
-    if (est.key === "vencido") vencidas += 1;
   }
 
   $("sum-pendiente").textContent = fmtMonto(pendiente);
   $("sum-pagado").textContent = fmtMonto(pagado);
   $("sum-vencidas").textContent = String(vencidas);
 
-  const filtradas = delPeriodo
+  const filtradas = visibles
     .filter((f) => {
       const est = estadoFactura(f).key;
       if (estadoSel === "todos") return true;
@@ -128,7 +130,9 @@ function render() {
     btnBorrar.className = "danger";
     btnBorrar.textContent = "Borrar";
     btnBorrar.addEventListener("click", async () => {
+      if (!confirm(`¿Borrar "${f.servicio}" (vence ${f.fecha_vencimiento})? No se puede deshacer.`)) return;
       await DB.eliminarFactura(f.id);
+      if ($("factura-id").value === f.id) limpiarForm();
       await cargar();
     });
     acc.appendChild(btnBorrar);
@@ -179,10 +183,19 @@ $("btn-exportar").addEventListener("click", async () => {
 $("input-importar").addEventListener("change", async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
-  const texto = await file.text();
-  await DB.importarJson(texto, { reemplazar: false });
-  e.target.value = "";
-  await cargar();
+  try {
+    const lista = DB.leerJson(await file.text());
+    const ids = new Set((await DB.obtenerFacturas()).map((f) => f.id));
+    const repetidas = lista.filter((f) => ids.has(f.id)).length;
+    if (repetidas && !confirm(`${repetidas} factura(s) ya existen y se van a sobrescribir con las del archivo. ¿Continuar?`)) return;
+    await DB.importar(lista);
+    await cargar();
+    alert(`Se importaron ${lista.length} factura(s).`);
+  } catch (err) {
+    alert(`No se importó nada. ${err.message}`);
+  } finally {
+    e.target.value = "";
+  }
 });
 
 if ("serviceWorker" in navigator) {
