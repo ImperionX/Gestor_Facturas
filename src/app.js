@@ -25,7 +25,9 @@ function fmtMonto(n) {
 function limpiarForm() {
   form.reset();
   $("factura-id").value = "";
-  $("periodo").value = $("filtro-periodo").value || hoyIso().slice(0, 7);
+  const anio = $("filtro-anio").value;
+  const mes = $("filtro-mes").value;
+  $("periodo").value = anio && mes ? `${anio}-${mes}` : hoyIso().slice(0, 7);
   $("btn-guardar").textContent = "Guardar factura";
   $("btn-cancelar").hidden = true;
 }
@@ -36,15 +38,37 @@ function crearCeldaTexto(texto) {
   return td;
 }
 
+// Arma la lista de años con los que tienen facturas, más el actual
+function cargarAnios() {
+  const select = $("filtro-anio");
+  const elegido = select.value;
+  const anios = new Set(cacheFacturas.map((f) => f.periodo.slice(0, 4)));
+  anios.add(hoyIso().slice(0, 4));
+  if (elegido) anios.add(elegido);
+  select.replaceChildren(
+    new Option("Todos los años", ""),
+    ...[...anios].sort().reverse().map((a) => new Option(a, a))
+  );
+  select.value = elegido;
+}
+
+// Minúsculas y sin acentos, para comparar al buscar
+const normalizar = (t) => String(t).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
 function render() {
-  const periodoSel = $("filtro-periodo").value;
+  const buscado = normalizar($("filtro-servicio").value.trim());
+  const anioSel = $("filtro-anio").value;
+  const mesSel = $("filtro-mes").value;
   const estadoSel = $("filtro-estado").value;
 
-  const esDelPeriodo = (f) => !periodoSel || f.periodo === periodoSel;
+  const esDelPeriodo = (f) =>
+    (!anioSel || f.periodo.slice(0, 4) === anioSel) &&
+    (!mesSel || f.periodo.slice(5, 7) === mesSel);
   // El estado se calcula una sola vez por factura
   const hoy = new Date(hoyIso() + "T00:00:00");
   // Las vencidas sin pagar se muestran siempre, sin importar el período elegido
   const visibles = cacheFacturas
+    .filter((f) => normalizar(f.servicio).includes(buscado))
     .map((f) => ({ f, est: estadoFactura(f, hoy) }))
     .filter(({ f, est }) => esDelPeriodo(f) || est.key === "vencido");
 
@@ -146,6 +170,7 @@ function render() {
 
 async function cargar() {
   cacheFacturas = await DB.obtenerFacturas();
+  cargarAnios();
   render();
 }
 
@@ -167,7 +192,16 @@ form.addEventListener("submit", async (e) => {
 });
 
 $("btn-cancelar").addEventListener("click", limpiarForm);
-$("filtro-periodo").addEventListener("change", render);
+$("filtro-servicio").addEventListener("input", render);
+$("filtro-anio").addEventListener("change", render);
+$("filtro-mes").addEventListener("change", render);
+$("btn-ver-todo").addEventListener("click", () => {
+  $("filtro-servicio").value = "";
+  $("filtro-anio").value = "";
+  $("filtro-mes").value = "";
+  $("filtro-estado").value = "todos";
+  render();
+});
 $("filtro-estado").addEventListener("change", render);
 
 $("btn-exportar").addEventListener("click", async () => {
@@ -205,6 +239,9 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-$("filtro-periodo").value = hoyIso().slice(0, 7);
+// Al abrir: mes y año actuales
+cargarAnios();
+$("filtro-anio").value = hoyIso().slice(0, 4);
+$("filtro-mes").value = hoyIso().slice(5, 7);
 limpiarForm();
 cargar();
