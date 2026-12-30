@@ -1,0 +1,16 @@
+# Respaldos personales de facturas
+facturas-*.json
+*.sqlite
+*.db
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Futuro Tauri 2.0 / Node
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+dist/

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Gestor de Facturas</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Gestor de Facturas</h1>
+      <div class="toolbar-group">
+        <button id="btn-exportar" type="button" class="secondary">Exportar JSON</button>
+        <label class="secondary" style="padding: 8px 10px; border-radius: 8px; cursor: pointer; margin: 0;">
+          Importar JSON
+          <input id="input-importar" type="file" accept="application/json" hidden />
+        </label>
+      </div>
+    </header>
+
+    <section class="cards">
+      <div class="card"><div class="label">Pendiente (período)</div><div id="sum-pendiente" class="value">$0</div></div>
+      <div class="card"><div class="label">Pagado (período)</div><div id="sum-pagado" class="value">$0</div></div>
+      <div class="card"><div class="label">Vencidas sin pagar</div><div id="sum-vencidas" class="value">0</div></div>
+    </section>
+
+    <form id="form-factura" class="panel">
+      <input type="hidden" id="factura-id" />
+      <div class="grid-form">
+        <label>Servicio / Concepto
+          <input id="servicio" required placeholder="Ej. Naturgy, Luz, Tarjeta" />
+        </label>
+        <label>Categoría
+          <select id="categoria">
+            <option>Servicios</option>
+            <option>Tarjeta</option>
+            <option>Impuestos</option>
+            <option>Varios</option>
+          </select>
+        </label>
+        <label>Monto
+          <input id="monto" type="number" step="0.01" min="0" required placeholder="0.00" />
+        </label>
+        <label>Vencimiento
+          <input id="fecha-vencimiento" type="date" required />
+        </label>
+        <label>Período (YYYY-MM)
+          <input id="periodo" type="month" required />
+        </label>
+        <label>Fecha de pago (si ya pagaste)
+          <input id="fecha-pago" type="date" />
+        </label>
+        <label>Método de pago
+          <input id="metodo-pago" placeholder="Transferencia, Débito..." />
+        </label>
+        <label>Notas (N° cliente / código)
+          <input id="notas" placeholder="Opcional" />
+        </label>
+      </div>
+      <div class="toolbar-group" style="margin-top: 12px;">
+        <button id="btn-guardar" type="submit">Guardar factura</button>
+        <button id="btn-cancelar" type="button" class="secondary" hidden>Cancelar edición</button>
+      </div>
+    </form>
+
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <label style="flex-direction: row; align-items: center;">
+          Período:
+          <input id="filtro-periodo" type="month" />
+        </label>
+        <select id="filtro-estado">
+          <option value="todos">Todos los estados</option>
+          <option value="pendientes">Pendientes + Vencidas</option>
+          <option value="vencido">Vencidas</option>
+          <option value="por-vencer">Por vencer (≤ 5 días)</option>
+          <option value="pagado">Pagadas</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Servicio</th>
+            <th>Categoría</th>
+            <th>Vencimiento</th>
+            <th>Monto</th>
+            <th>Estado</th>
+            <th>Pago</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-facturas"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
