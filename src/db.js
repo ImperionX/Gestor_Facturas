@@ -16,8 +16,11 @@ function esFecha(v) {
   return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
 }
 
+let dbPromise = null;
+
+// Abre la conexión una sola vez y la reutiliza
 function openDb() {
-  return new Promise((resolve, reject) => {
+  dbPromise ??= new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
@@ -27,9 +30,15 @@ function openDb() {
         store.createIndex("fecha_vencimiento", "fecha_vencimiento", { unique: false });
       }
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => { db.close(); dbPromise = null; };
+      db.onclose = () => { dbPromise = null; };
+      resolve(db);
+    };
+    req.onerror = () => { dbPromise = null; reject(req.error); };
   });
+  return dbPromise;
 }
 
 function txDone(tx) {
@@ -71,11 +80,18 @@ export const DB = {
   },
 
   async marcarPagada(id, fechaPago = hoyIso()) {
-    const facturas = await this.obtenerFacturas();
-    const actual = facturas.find((f) => f.id === id);
-    if (!actual) return null;
-    actual.fecha_pago = fechaPago;
-    return this.guardarFactura(actual);
+    const db = await openDb();
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    const store = tx.objectStore(STORE_NAME);
+    let actual = null;
+    const req = store.get(id);
+    req.onsuccess = () => {
+      if (!req.result) return;
+      actual = { ...req.result, fecha_pago: fechaPago };
+      store.put(actual);
+    };
+    await txDone(tx);
+    return actual;
   },
 
   async eliminarFactura(id) {

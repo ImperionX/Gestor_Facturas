@@ -7,9 +7,10 @@ const tbody = $("tbody-facturas");
 
 let cacheFacturas = [];
 
-function estadoFactura(f) {
+const formatoMonto = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
+
+function estadoFactura(f, hoy) {
   if (f.fecha_pago) return { key: "pagado", label: "Pagado" };
-  const hoy = new Date(hoyIso() + "T00:00:00");
   const venc = new Date(f.fecha_vencimiento + "T00:00:00");
   const diffDias = Math.round((venc - hoy) / 86400000);
   if (diffDias < 0) return { key: "vencido", label: "Vencido" };
@@ -18,7 +19,7 @@ function estadoFactura(f) {
 }
 
 function fmtMonto(n) {
-  return new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(n || 0);
+  return formatoMonto.format(n || 0);
 }
 
 function limpiarForm() {
@@ -40,17 +41,19 @@ function render() {
   const estadoSel = $("filtro-estado").value;
 
   const esDelPeriodo = (f) => !periodoSel || f.periodo === periodoSel;
+  // El estado se calcula una sola vez por factura
+  const hoy = new Date(hoyIso() + "T00:00:00");
   // Las vencidas sin pagar se muestran siempre, sin importar el período elegido
-  const visibles = cacheFacturas.filter(
-    (f) => esDelPeriodo(f) || estadoFactura(f).key === "vencido"
-  );
+  const visibles = cacheFacturas
+    .map((f) => ({ f, est: estadoFactura(f, hoy) }))
+    .filter(({ f, est }) => esDelPeriodo(f) || est.key === "vencido");
 
   let pendiente = 0;
   let pagado = 0;
   let vencidas = 0;
 
-  for (const f of visibles) {
-    if (estadoFactura(f).key === "vencido") vencidas += 1;
+  for (const { f, est } of visibles) {
+    if (est.key === "vencido") vencidas += 1;
     if (!esDelPeriodo(f)) continue;
     if (f.fecha_pago) pagado += Number(f.monto) || 0;
     else pendiente += Number(f.monto) || 0;
@@ -61,18 +64,16 @@ function render() {
   $("sum-vencidas").textContent = String(vencidas);
 
   const filtradas = visibles
-    .filter((f) => {
-      const est = estadoFactura(f).key;
+    .filter(({ est }) => {
       if (estadoSel === "todos") return true;
-      if (estadoSel === "pendientes") return est !== "pagado";
-      return est === estadoSel;
+      if (estadoSel === "pendientes") return est.key !== "pagado";
+      return est.key === estadoSel;
     })
-    .sort((a, b) => a.fecha_vencimiento.localeCompare(b.fecha_vencimiento));
+    .sort((a, b) => a.f.fecha_vencimiento.localeCompare(b.f.fecha_vencimiento));
 
   tbody.replaceChildren();
 
-  for (const f of filtradas) {
-    const est = estadoFactura(f);
+  for (const { f, est } of filtradas) {
     const tr = document.createElement("tr");
 
     tr.appendChild(crearCeldaTexto(f.servicio));
