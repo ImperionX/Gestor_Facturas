@@ -12,14 +12,28 @@
   <div class="wrap">
     <header>
       <h1>Gestor de Facturas</h1>
-      <div class="toolbar-group">
+      <div id="acciones-header" class="toolbar-group" hidden>
         <button id="btn-exportar" type="button" class="secondary">Exportar JSON</button>
-        <label class="secondary" style="padding: 8px 10px; border-radius: 8px; cursor: pointer; margin: 0;">
+        <label id="btn-importar" class="secondary" style="padding: 8px 10px; border-radius: 8px; cursor: pointer; margin: 0;">
           Importar JSON
           <input id="input-importar" type="file" accept="application/json" hidden />
         </label>
+        <button id="btn-salir" type="button" class="secondary">Salir</button>
       </div>
     </header>
+
+    <form id="form-ingreso" class="panel ingreso" hidden>
+      <label>Email
+        <input id="email" type="email" autocomplete="username" required />
+      </label>
+      <label>Contraseña
+        <input id="password" type="password" autocomplete="current-password" required />
+      </label>
+      <button type="submit">Ingresar</button>
+    </form>
+
+    <div id="app" hidden>
+    <p id="aviso" hidden></p>
 
     <section class="cards">
       <div class="card"><div class="label">Pendiente (período)</div><div id="sum-pendiente" class="value">$0</div></div>
@@ -112,6 +126,7 @@
         <tbody id="tbody-facturas"></tbody>
       </table>
     </div>
+  </div>
   </div>
 
   <script type="module" src="./app.js"></script>

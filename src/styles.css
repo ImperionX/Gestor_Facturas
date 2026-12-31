@@ -120,3 +120,8 @@ th { color: var(--muted); font-weight: 600; }
 .badge.pendiente { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
 
 .actions { display: flex; gap: 6px; }
+
+[hidden] { display: none !important; }
+.ingreso { display: flex; flex-direction: column; gap: 10px; max-width: 340px; margin: 0 auto; }
+#aviso { color: var(--warn); }
+.solo-lectura th:last-child, .solo-lectura td:last-child { display: none; }
