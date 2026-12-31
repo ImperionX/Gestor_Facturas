@@ -35,13 +35,27 @@
     <div id="app" hidden>
     <p id="aviso" hidden></p>
 
-    <section class="cards">
-      <div class="card"><div class="label">Pendiente (período)</div><div id="sum-pendiente" class="value">$0</div></div>
-      <div class="card"><div class="label">Pagado (período)</div><div id="sum-pagado" class="value">$0</div></div>
-      <div class="card"><div class="label">Vencidas sin pagar</div><div id="sum-vencidas" class="value">0</div></div>
+    <nav class="nav">
+      <a href="#inicio" id="tab-inicio">Inicio</a>
+      <a href="#facturas" id="tab-facturas">Facturas</a>
+    </nav>
+
+    <section id="vista-inicio">
+      <div class="cards">
+        <div class="card"><div class="label">Pendiente (este mes)</div><div id="inicio-pendiente" class="value">$0</div></div>
+        <div class="card"><div class="label">Pagado (este mes)</div><div id="inicio-pagado" class="value">$0</div></div>
+        <div class="card"><div class="label">Vencidas sin pagar</div><div id="inicio-vencidas" class="value">0</div></div>
+      </div>
+      <h2>Vencidas</h2>
+      <ul id="lista-vencidas" class="lista"></ul>
+      <h2>Vencen en los próximos 5 días</h2>
+      <ul id="lista-por-vencer" class="lista"></ul>
     </section>
 
-    <form id="form-factura" class="panel">
+    <section id="vista-facturas" hidden>
+    <button id="btn-nueva" type="button" class="nueva" hidden>+ Agregar factura</button>
+
+    <form id="form-factura" class="panel" hidden>
       <input type="hidden" id="factura-id" />
       <div class="grid-form">
         <label>Servicio / Concepto
@@ -76,7 +90,7 @@
       </div>
       <div class="toolbar-group" style="margin-top: 12px;">
         <button id="btn-guardar" type="submit">Guardar factura</button>
-        <button id="btn-cancelar" type="button" class="secondary" hidden>Cancelar edición</button>
+        <button id="btn-cancelar" type="button" class="secondary">Cancelar</button>
       </div>
     </form>
 
@@ -110,6 +124,12 @@
       </div>
     </div>
 
+    <section class="cards">
+      <div class="card"><div class="label">Pendiente (período)</div><div id="sum-pendiente" class="value">$0</div></div>
+      <div class="card"><div class="label">Pagado (período)</div><div id="sum-pagado" class="value">$0</div></div>
+      <div class="card"><div class="label">Vencidas sin pagar</div><div id="sum-vencidas" class="value">0</div></div>
+    </section>
+
     <div class="table-wrap">
       <table>
         <thead>
@@ -126,6 +146,7 @@
         <tbody id="tbody-facturas"></tbody>
       </table>
     </div>
+    </section>
   </div>
   </div>
 

@@ -6,6 +6,58 @@ const form = $("form-factura");
 const tbody = $("tbody-facturas");
 
 let cacheFacturas = [];
+let esEditor = false;
+let formAbierto = false;
+
+function abrirForm(abrir) {
+  formAbierto = abrir;
+  form.hidden = !(esEditor && abrir);
+  $("btn-nueva").hidden = !esEditor || abrir;
+}
+
+function mostrarVista() {
+  const vista = location.hash === "#facturas" ? "facturas" : "inicio";
+  for (const v of ["inicio", "facturas"]) {
+    $(`vista-${v}`).hidden = v !== vista;
+    $(`tab-${v}`).classList.toggle("activa", v === vista);
+  }
+}
+
+function llenarLista(id, facturas, vacio) {
+  const items = facturas.map((f) => {
+    const li = document.createElement("li");
+    const nombre = document.createElement("span");
+    nombre.textContent = `${f.servicio} · ${f.fecha_vencimiento}`;
+    const monto = document.createElement("strong");
+    monto.textContent = fmtMonto(f.monto);
+    li.append(nombre, monto);
+    return li;
+  });
+  if (!items.length) {
+    const li = document.createElement("li");
+    li.className = "vacio";
+    li.textContent = vacio;
+    items.push(li);
+  }
+  $(id).replaceChildren(...items);
+}
+
+// Resumen del mes actual y avisos, sin depender de los filtros
+function renderInicio() {
+  const hoy = new Date(hoyIso() + "T00:00:00");
+  const mesActual = hoyIso().slice(0, 7);
+  const ordenadas = [...cacheFacturas].sort((a, b) => a.fecha_vencimiento.localeCompare(b.fecha_vencimiento));
+  const conEstado = (key) => ordenadas.filter((f) => estadoFactura(f, hoy).key === key);
+  const sumar = (lista) => lista.reduce((t, f) => t + (Number(f.monto) || 0), 0);
+  const delMes = ordenadas.filter((f) => f.periodo === mesActual);
+  const vencidas = conEstado("vencido");
+
+  $("inicio-pendiente").textContent = fmtMonto(sumar(delMes.filter((f) => !f.fecha_pago)));
+  $("inicio-pagado").textContent = fmtMonto(sumar(delMes.filter((f) => f.fecha_pago)));
+  $("inicio-vencidas").textContent = String(vencidas.length);
+  llenarLista("lista-vencidas", vencidas, "No hay facturas vencidas.");
+  llenarLista("lista-por-vencer", conEstado("por-vencer"), "Nada por vencer.");
+}
 
 const formatoMonto = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
 
@@ -29,7 +81,6 @@ function limpiarForm() {
   const mes = $("filtro-mes").value;
   $("periodo").value = anio && mes ? `${anio}-${mes}` : hoyIso().slice(0, 7);
   $("btn-guardar").textContent = "Guardar factura";
-  $("btn-cancelar").hidden = true;
 }
 
 function crearCeldaTexto(texto) {
@@ -144,8 +195,8 @@ function render() {
       $("metodo-pago").value = f.metodo_pago || "";
       $("notas").value = f.notas || "";
       $("btn-guardar").textContent = "Actualizar";
-      $("btn-cancelar").hidden = false;
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      abrirForm(true);
+      form.scrollIntoView({ behavior: "smooth" });
     });
     acc.appendChild(btnEditar);
 
@@ -156,7 +207,10 @@ function render() {
     btnBorrar.addEventListener("click", async () => {
       if (!confirm(`¿Borrar "${f.servicio}" (vence ${f.fecha_vencimiento})? No se puede deshacer.`)) return;
       const ok = await ejecutar(() => DB.eliminarFactura(f.id));
-      if (ok && $("factura-id").value === f.id) limpiarForm();
+      if (ok && $("factura-id").value === f.id) {
+        limpiarForm();
+        abrirForm(false);
+      }
     });
     acc.appendChild(btnBorrar);
 
@@ -187,16 +241,19 @@ async function cargar() {
     const { facturas, editor, offline, fecha } = await DB.obtenerDatos();
     cacheFacturas = facturas;
     mostrarIngreso(false);
-    form.hidden = !editor;
+    esEditor = editor;
+    abrirForm(formAbierto);
     $("btn-importar").hidden = !editor;
     document.body.classList.toggle("solo-lectura", !editor);
     $("aviso").hidden = !offline;
     $("aviso").textContent = offline ? `Sin conexión: datos del ${new Date(fecha).toLocaleString("es-AR")}` : "";
     cargarAnios();
     render();
+    renderInicio();
   } catch (err) {
     mostrarIngreso(false);
-    form.hidden = true;
+    esEditor = false;
+    abrirForm(false);
     manejarError(err);
   }
 }
@@ -248,10 +305,21 @@ form.addEventListener("submit", async (e) => {
     metodo_pago: $("metodo-pago").value,
     notas: $("notas").value
   }));
-  if (ok) limpiarForm();
+  if (ok) {
+    limpiarForm();
+    abrirForm(false);
+  }
 });
 
-$("btn-cancelar").addEventListener("click", limpiarForm);
+$("btn-cancelar").addEventListener("click", () => {
+  limpiarForm();
+  abrirForm(false);
+});
+$("btn-nueva").addEventListener("click", () => {
+  limpiarForm();
+  abrirForm(true);
+});
+window.addEventListener("hashchange", mostrarVista);
 $("filtro-servicio").addEventListener("input", render);
 $("filtro-anio").addEventListener("change", render);
 $("filtro-mes").addEventListener("change", render);
@@ -309,4 +377,5 @@ cargarAnios();
 $("filtro-anio").value = hoyIso().slice(0, 4);
 $("filtro-mes").value = hoyIso().slice(5, 7);
 limpiarForm();
+mostrarVista();
 cargar();
