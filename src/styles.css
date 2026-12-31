@@ -125,3 +125,22 @@ th { color: var(--muted); font-weight: 600; }
 .ingreso { display: flex; flex-direction: column; gap: 10px; max-width: 340px; margin: 0 auto; }
 #aviso { color: var(--warn); }
 .solo-lectura th:last-child, .solo-lectura td:last-child { display: none; }
+
+/* Celular: cada factura es una tarjeta, sin scroll horizontal */
+@media (max-width: 640px) {
+  .table-wrap { overflow: visible; background: none; border: none; }
+  table { min-width: 0; }
+  thead { display: none; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  tr { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; padding: 6px 0; }
+  td { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: none; padding: 5px 14px; text-align: right; }
+  td::before { color: var(--muted); }
+  td:nth-child(1) { font-weight: 700; font-size: 1.05rem; }
+  td:nth-child(2)::before { content: "Categoría"; }
+  td:nth-child(3)::before { content: "Vencimiento"; }
+  td:nth-child(4)::before { content: "Monto"; }
+  td:nth-child(5)::before { content: "Estado"; }
+  td:nth-child(6)::before { content: "Pago"; }
+  td:last-child { justify-content: flex-end; }
+  .actions { flex-wrap: wrap; justify-content: flex-end; }
+}
