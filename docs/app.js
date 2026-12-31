@@ -124,8 +124,7 @@ function render() {
       btnPagar.className = "ok";
       btnPagar.textContent = "Pagar";
       btnPagar.addEventListener("click", async () => {
-        await DB.marcarPagada(f.id, hoyIso());
-        await cargar();
+        await ejecutar(() => DB.marcarPagada(f.id, hoyIso()));
       });
       acc.appendChild(btnPagar);
     }
@@ -156,9 +155,8 @@ function render() {
     btnBorrar.textContent = "Borrar";
     btnBorrar.addEventListener("click", async () => {
       if (!confirm(`¿Borrar "${f.servicio}" (vence ${f.fecha_vencimiento})? No se puede deshacer.`)) return;
-      await DB.eliminarFactura(f.id);
-      if ($("factura-id").value === f.id) limpiarForm();
-      await cargar();
+      const ok = await ejecutar(() => DB.eliminarFactura(f.id));
+      if (ok && $("factura-id").value === f.id) limpiarForm();
     });
     acc.appendChild(btnBorrar);
 
@@ -168,15 +166,78 @@ function render() {
   }
 }
 
-async function cargar() {
-  cacheFacturas = await DB.obtenerFacturas();
-  cargarAnios();
-  render();
+function mostrarIngreso(visible) {
+  $("form-ingreso").hidden = !visible;
+  $("app").hidden = visible;
+  $("acciones-header").hidden = visible;
 }
+
+function manejarError(err) {
+  if (err.sinSesion) {
+    cacheFacturas = [];
+    tbody.replaceChildren();
+    mostrarIngreso(true);
+  }
+  alert(err.message);
+}
+
+async function cargar() {
+  if (!DB.haySesion()) return mostrarIngreso(true);
+  try {
+    const { facturas, editor, offline, fecha } = await DB.obtenerDatos();
+    cacheFacturas = facturas;
+    mostrarIngreso(false);
+    form.hidden = !editor;
+    $("btn-importar").hidden = !editor;
+    document.body.classList.toggle("solo-lectura", !editor);
+    $("aviso").hidden = !offline;
+    $("aviso").textContent = offline ? `Sin conexión: datos del ${new Date(fecha).toLocaleString("es-AR")}` : "";
+    cargarAnios();
+    render();
+  } catch (err) {
+    mostrarIngreso(false);
+    form.hidden = true;
+    manejarError(err);
+  }
+}
+
+// Ejecuta un cambio, avisa si falla y vuelve a leer los datos
+async function ejecutar(accion) {
+  try {
+    await accion();
+    await cargar();
+    return true;
+  } catch (err) {
+    manejarError(err);
+    return false;
+  }
+}
+
+$("form-ingreso").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await DB.ingresar($("email").value.trim(), $("password").value);
+    $("password").value = "";
+    await cargar();
+  } catch (err) {
+    alert(`No se pudo ingresar. ${err.message}`);
+  }
+});
+
+$("btn-salir").addEventListener("click", async () => {
+  await DB.salir();
+  cacheFacturas = [];
+  tbody.replaceChildren();
+  mostrarIngreso(true);
+});
+
+// Al volver a la app o recuperar la conexión, se actualizan los datos
+document.addEventListener("visibilitychange", () => { if (!document.hidden && DB.haySesion()) cargar(); });
+window.addEventListener("online", () => { if (DB.haySesion()) cargar(); });
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
-  await DB.guardarFactura({
+  const ok = await ejecutar(() => DB.guardarFactura({
     id: $("factura-id").value || undefined,
     servicio: $("servicio").value,
     categoria: $("categoria").value,
@@ -186,9 +247,8 @@ form.addEventListener("submit", async (e) => {
     fecha_pago: $("fecha-pago").value || null,
     metodo_pago: $("metodo-pago").value,
     notas: $("notas").value
-  });
-  limpiarForm();
-  await cargar();
+  }));
+  if (ok) limpiarForm();
 });
 
 $("btn-cancelar").addEventListener("click", limpiarForm);
@@ -205,7 +265,12 @@ $("btn-ver-todo").addEventListener("click", () => {
 $("filtro-estado").addEventListener("change", render);
 
 $("btn-exportar").addEventListener("click", async () => {
-  const json = await DB.exportarJson();
+  let json;
+  try {
+    json = await DB.exportarJson();
+  } catch (err) {
+    return manejarError(err);
+  }
   const blob = new Blob([json], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
