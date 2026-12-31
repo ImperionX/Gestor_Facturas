@@ -144,3 +144,8 @@ th { color: var(--muted); font-weight: 600; }
   td:last-child { justify-content: flex-end; }
   .actions { flex-wrap: wrap; justify-content: flex-end; }
 }
+
+/* Espacio libre al final para que la última tarjeta no quede tapada */
+@media (max-width: 640px) {
+  .wrap { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+}
