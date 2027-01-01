@@ -104,24 +104,33 @@ El plan gratuito pausa el proyecto tras una semana de inactividad; se reactiva d
 - Optimización del renderizado.
 - Filtros de año, mes y servicio.
 - Migración de IndexedDB a Supabase con acceso por usuario.
+- Vista en tarjetas para celular.
+- Vistas Inicio y Facturas, pendientes por mes, métodos de pago sugeridos y búsqueda por importe.
+
+## Verificado
+
+Importación del JSON, usuario de solo lectura, sin registro desde la app, instalación como PWA, modo offline, `scripts/` en el repositorio y nueva dirección de Netlify.
 
 ## Qué falta
 
-### Verificar (versión con Supabase ya funcionando)
+### Etapa 1: sin cambiar la base
+- [x] Aviso al abrir de facturas vencidas y por vencer.
+- [x] Métodos de pago sugeridos en el formulario.
+- [x] Búsqueda por importe (rango mínimo y máximo).
 
-- [x] Desplegar y entrar con el usuario editor.
-- [ ] Importar el JSON exportado de la versión anterior.
-- [ ] Comprobar en otro dispositivo que el usuario de familia solo pueda ver.
-- [ ] Confirmar que el registro de usuarios nuevos esté desactivado.
-- [ ] Probar la instalación como PWA y el modo offline en el Samsung Galaxy A04.
+### Etapa 2: estadísticas
+- [ ] Gastos mensuales y anuales, con comparación entre años.
+- [ ] Promedio mensual y evolución del monto por servicio.
 
-### Antes de compartir con la familia
+### Etapa 3: tabla `servicios`
+- [ ] Ficha por proveedor: número de cliente, categoría, contacto, notas e historial.
+- [ ] Categorías editables y `servicio_id` en `facturas`.
 
-- [ ] Cambiar el subdominio `dashing-panda-344786.netlify.app` por uno fácil de recordar.
-- [ ] Confirmar que `scripts/` esté subido al repositorio.
+### Etapa 4: recurrencias
+- [ ] Generar las facturas mensuales a partir de cada servicio.
 
 ### Más adelante
-
-- [ ] APK para Android (TWA / Bubblewrap o Capacitor).
-- [ ] Escritorio con Tauri 2.0: apuntar `frontendDist` a `../src`. Como los datos ya están en Supabase, SQLite queda como opción para uso local; en ese caso, adaptar `db.js` conservando sus métodos.
-- [ ] Facturas recurrentes mensuales y recordatorios.
+- [ ] Notificaciones push (Web Push y una función programada en Supabase).
+- [ ] Documentos adjuntos (Supabase Storage privado).
+- [ ] Tabla de pagos, si hacen falta pagos parciales.
+- [ ] APK para Android y escritorio con Tauri 2.0.

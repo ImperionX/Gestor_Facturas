@@ -50,6 +50,12 @@
       <ul id="lista-vencidas" class="lista"></ul>
       <h2>Vencen en los próximos 5 días</h2>
       <ul id="lista-por-vencer" class="lista"></ul>
+      <h2>Pendientes por mes</h2>
+      <div class="mes-fila">
+        <select id="inicio-mes" aria-label="Mes de vencimiento"></select>
+        <strong id="inicio-mes-total"></strong>
+      </div>
+      <ul id="lista-mes" class="lista"></ul>
     </section>
 
     <section id="vista-facturas" hidden>
@@ -82,7 +88,15 @@
           <input id="fecha-pago" type="date" />
         </label>
         <label>Método de pago
-          <input id="metodo-pago" placeholder="Transferencia, Débito..." />
+          <input id="metodo-pago" list="metodos" placeholder="Transferencia, Débito..." />
+          <datalist id="metodos">
+            <option value="Transferencia"></option>
+            <option value="Débito automático"></option>
+            <option value="Tarjeta de débito"></option>
+            <option value="Tarjeta de crédito"></option>
+            <option value="Efectivo"></option>
+            <option value="Mercado Pago"></option>
+          </datalist>
         </label>
         <label>Notas (N° cliente / código)
           <input id="notas" placeholder="Opcional" />
@@ -97,6 +111,8 @@
     <div class="toolbar">
       <div class="toolbar-group">
         <input id="filtro-servicio" type="search" placeholder="Buscar servicio" aria-label="Buscar servicio" />
+        <input id="filtro-min" class="importe" type="number" min="0" inputmode="decimal" placeholder="Importe desde" aria-label="Importe desde" />
+        <input id="filtro-max" class="importe" type="number" min="0" inputmode="decimal" placeholder="Importe hasta" aria-label="Importe hasta" />
         <select id="filtro-anio" aria-label="Año"></select>
         <select id="filtro-mes" aria-label="Mes">
           <option value="">Todos los meses</option>
