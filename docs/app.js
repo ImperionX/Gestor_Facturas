@@ -42,6 +42,32 @@ function llenarLista(id, facturas, vacio) {
   $(id).replaceChildren(...items);
 }
 
+const nombreMes = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric" });
+
+// El mes actual y los 11 siguientes; al abrir queda elegido el mes siguiente
+function cargarMeses() {
+  const select = $("inicio-mes");
+  const [anio, mes] = hoyIso().split("-").map(Number);
+  const opciones = Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(anio, mes - 1 + i, 1);
+    const valor = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const texto = nombreMes.format(d);
+    return new Option(texto[0].toUpperCase() + texto.slice(1), valor);
+  });
+  const elegido = opciones.some((o) => o.value === select.value) ? select.value : opciones[1].value;
+  select.replaceChildren(...opciones);
+  select.value = elegido;
+}
+
+function renderMes() {
+  const mes = $("inicio-mes").value;
+  const lista = cacheFacturas
+    .filter((f) => !f.fecha_pago && f.fecha_vencimiento.startsWith(mes))
+    .sort((a, b) => a.fecha_vencimiento.localeCompare(b.fecha_vencimiento));
+  $("inicio-mes-total").textContent = `Total: ${fmtMonto(lista.reduce((t, f) => t + (Number(f.monto) || 0), 0))}`;
+  llenarLista("lista-mes", lista, "No hay pendientes cargados para ese mes.");
+}
+
 // Resumen del mes actual y avisos, sin depender de los filtros
 function renderInicio() {
   const hoy = new Date(hoyIso() + "T00:00:00");
@@ -57,6 +83,8 @@ function renderInicio() {
   $("inicio-vencidas").textContent = String(vencidas.length);
   llenarLista("lista-vencidas", vencidas, "No hay facturas vencidas.");
   llenarLista("lista-por-vencer", conEstado("por-vencer"), "Nada por vencer.");
+  cargarMeses();
+  renderMes();
 }
 
 const formatoMonto = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
@@ -111,6 +139,8 @@ function render() {
   const anioSel = $("filtro-anio").value;
   const mesSel = $("filtro-mes").value;
   const estadoSel = $("filtro-estado").value;
+  const minimo = $("filtro-min").value === "" ? 0 : Number($("filtro-min").value);
+  const maximo = $("filtro-max").value === "" ? Infinity : Number($("filtro-max").value);
 
   const esDelPeriodo = (f) =>
     (!anioSel || f.periodo.slice(0, 4) === anioSel) &&
@@ -120,6 +150,7 @@ function render() {
   // Las vencidas sin pagar se muestran siempre, sin importar el período elegido
   const visibles = cacheFacturas
     .filter((f) => normalizar(f.servicio).includes(buscado))
+    .filter((f) => Number(f.monto) >= minimo && Number(f.monto) <= maximo)
     .map((f) => ({ f, est: estadoFactura(f, hoy) }))
     .filter(({ f, est }) => esDelPeriodo(f) || est.key === "vencido");
 
@@ -320,11 +351,16 @@ $("btn-nueva").addEventListener("click", () => {
   abrirForm(true);
 });
 window.addEventListener("hashchange", mostrarVista);
+$("inicio-mes").addEventListener("change", renderMes);
 $("filtro-servicio").addEventListener("input", render);
+$("filtro-min").addEventListener("input", render);
+$("filtro-max").addEventListener("input", render);
 $("filtro-anio").addEventListener("change", render);
 $("filtro-mes").addEventListener("change", render);
 $("btn-ver-todo").addEventListener("click", () => {
   $("filtro-servicio").value = "";
+  $("filtro-min").value = "";
+  $("filtro-max").value = "";
   $("filtro-anio").value = "";
   $("filtro-mes").value = "";
   $("filtro-estado").value = "todos";
